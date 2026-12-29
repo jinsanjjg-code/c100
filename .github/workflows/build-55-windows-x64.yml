@@ -4,6 +4,8 @@ on:
   push:
     paths:
       - '.github/workflows/build-55-windows-x64.yml'
+      - 'tools/**'
+      - 'native/**'
   workflow_dispatch:
 
 permissions:
@@ -37,7 +39,7 @@ jobs:
         uses: actions/cache@v4
         with:
           path: 88emuPlayer-windows-x64.zip
-          key: pkg-v1-${{ runner.os }}-${{ runner.arch }}-${{ steps.source.outputs.sha }}-${{ hashFiles('.github/workflows/build-55-windows-x64.yml', 'overlay/**', 'tools/**') }}
+          key: pkg-v1-${{ runner.os }}-${{ runner.arch }}-${{ steps.source.outputs.sha }}-${{ hashFiles('.github/workflows/build-55-windows-x64.yml', 'tools/**', 'native/**') }}
 
       - name: Checkout 55 with submodules
         if: steps.package.outputs.cache-hit != 'true'
@@ -47,21 +49,11 @@ jobs:
           ref: ${{ steps.source.outputs.sha }}
           path: src
           submodules: recursive
-      - name: Apply c100 overlay
-        if: steps.package.outputs.cache-hit != 'true'
-        shell: pwsh
-        run: Copy-Item -Path overlay\* -Destination src -Recurse -Force
 
-      - name: Extract UI map
+      - name: Apply c100 changes
         if: steps.package.outputs.cache-hit != 'true'
-        run: python tools/extract_ui_map.py src/source/ronaldo/88emu/88emuplayer/assets artifacts/ui_map.json
+        run: python tools/apply.py src
 
-      - name: Upload UI map
-        if: steps.package.outputs.cache-hit != 'true'
-        uses: actions/upload-artifact@v4
-        with:
-          name: ui-map
-          path: artifacts/ui_map.json
       - name: Set up MSVC x64
         if: steps.package.outputs.cache-hit != 'true'
         uses: ilammy/msvc-dev-cmd@v1
