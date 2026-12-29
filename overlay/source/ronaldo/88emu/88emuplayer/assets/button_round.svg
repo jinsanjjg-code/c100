@@ -1,0 +1,10 @@
+<svg preserveAspectRatio="none" width="16" height="16" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg">
+<circle cx="8" cy="8" r="7.9" fill="#2A2C30"/>
+<circle cx="8" cy="7.6" r="7.3" fill="url(#side)"/>
+<circle cx="8" cy="7.2" r="5.9" fill="url(#face)"/>
+<ellipse cx="6.4" cy="4.6" rx="2.8" ry="1.6" fill="#FFFFFF" fill-opacity="0.45"/>
+<defs>
+<linearGradient id="side" x1="4" y1="1" x2="11" y2="15" gradientUnits="userSpaceOnUse"><stop stop-color="#E4E3EA"/><stop offset="0.5" stop-color="#85838A"/><stop offset="1" stop-color="#45444A"/></linearGradient>
+<linearGradient id="face" x1="5" y1="2" x2="10" y2="13" gradientUnits="userSpaceOnUse"><stop stop-color="#7A787D"/><stop offset="1" stop-color="#D2D0DB"/></linearGradient>
+</defs>
+</svg>
