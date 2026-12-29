@@ -1,0 +1,91 @@
+name: Build 55 (Windows x64)
+
+on:
+  push:
+    paths:
+      - '.github/workflows/build-55-windows-x64.yml'
+      - 'tools/**'
+      - 'native/**'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: build-55-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: 88emuPlayer - Windows x64
+    runs-on: windows-2022
+    timeout-minutes: 90
+    steps:
+      - name: Checkout c100
+        uses: actions/checkout@v4
+
+      - name: Resolve source commit
+        id: source
+        shell: pwsh
+        run: |
+          $sha = ((git ls-remote https://github.com/jinsanjjg-code/55.git refs/heads/main) -split '\s+')[0]
+          if (-not $sha) { throw 'Could not resolve jinsanjjg-code/55 main.' }
+          "sha=$sha" >> $env:GITHUB_OUTPUT
+          Write-Host "Source commit: $sha"
+
+      # Same source commit and same workflow: reuse the finished package.
+      - name: Restore package cache
+        id: package
+        uses: actions/cache@v4
+        with:
+          path: 88emuPlayer-windows-x64.zip
+          key: pkg-v1-${{ runner.os }}-${{ runner.arch }}-${{ steps.source.outputs.sha }}-${{ hashFiles('.github/workflows/build-55-windows-x64.yml', 'tools/**', 'native/**') }}
+
+      - name: Checkout 55 with submodules
+        if: steps.package.outputs.cache-hit != 'true'
+        uses: actions/checkout@v4
+        with:
+          repository: jinsanjjg-code/55
+          ref: ${{ steps.source.outputs.sha }}
+          path: src
+          submodules: recursive
+
+      - name: Apply c100 changes
+        if: steps.package.outputs.cache-hit != 'true'
+        run: python tools/apply.py src
+
+      - name: Set up MSVC x64
+        if: steps.package.outputs.cache-hit != 'true'
+        uses: ilammy/msvc-dev-cmd@v1
+        with:
+          arch: x64
+
+      - name: Configure 88emu only
+        if: steps.package.outputs.cache-hit != 'true'
+        working-directory: src
+        shell: pwsh
+        run: |
+          cmake --preset github-Windows -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=OFF -Dgearmulator_BUILD_JUCEPLUGIN=ON -Dgearmulator_BUILD_JUCEPLUGIN_Standalone=ON -Dgearmulator_BUILD_JUCEPLUGIN_CLAP=OFF -Dgearmulator_BUILD_INSTALLER=OFF -Dgearmulator_COMPONENT_DSPBRIDGE=OFF -Dgearmulator_SYNTH_OSIRUS=OFF -Dgearmulator_SYNTH_OSTIRUS=OFF -Dgearmulator_SYNTH_VAVRA=OFF -Dgearmulator_SYNTH_GOLDFINGER=OFF -Dgearmulator_SYNTH_XENIA=OFF -Dgearmulator_SYNTH_NODALRED2X=OFF -Dgearmulator_SYNTH_JE8086=OFF -Dgearmulator_SYNTH_88EMU=ON -Dgearmulator_SYNTH_SXX330=OFF -Dgearmulator_SYNTH_OL3S=OFF -Dgearmulator_SYNTH_DIGISPACE=OFF -Dgearmulator_SYNTH_JADE=OFF -Dgearmulator_SYNTH_SONIQVX=OFF -Dgearmulator_SYNTH_NOVA=OFF
+
+      - name: Build 88emu standalone and CLI
+        if: steps.package.outputs.cache-hit != 'true'
+        working-directory: src
+        run: cmake --build build --config Release --target 88emuplayer_Standalone 88EmuCli --parallel 4
+
+      - name: Stage package
+        if: steps.package.outputs.cache-hit != 'true'
+        shell: pwsh
+        run: |
+          cmake --install src/build --config Release --component 88emuPlayer-Standalone --prefix package
+          $files = Get-ChildItem -Path package -Recurse -File
+          if (-not ($files | Where-Object Name -ieq '88emuPlayer.exe')) { throw '88emuPlayer.exe was not installed.' }
+          if (-not ($files | Where-Object Name -ieq '88EmuCli.exe')) { throw '88EmuCli.exe was not installed.' }
+          Compress-Archive -Path package\* -DestinationPath 88emuPlayer-windows-x64.zip -Force
+
+      - name: Upload Windows x64 build
+        uses: actions/upload-artifact@v4
+        with:
+          name: 88emuPlayer-windows-x64
+          path: 88emuPlayer-windows-x64.zip
+          if-no-files-found: error
+          retention-days: 14
