@@ -37,7 +37,7 @@ jobs:
         uses: actions/cache@v4
         with:
           path: 88emuPlayer-windows-x64.zip
-          key: pkg-v1-${{ runner.os }}-${{ runner.arch }}-${{ steps.source.outputs.sha }}-${{ hashFiles('.github/workflows/build-55-windows-x64.yml') }}
+          key: pkg-v1-${{ runner.os }}-${{ runner.arch }}-${{ steps.source.outputs.sha }}-${{ hashFiles('.github/workflows/build-55-windows-x64.yml', 'overlay/**', 'tools/**') }}
 
       - name: Checkout 55 with submodules
         if: steps.package.outputs.cache-hit != 'true'
