@@ -47,7 +47,21 @@ jobs:
           ref: ${{ steps.source.outputs.sha }}
           path: src
           submodules: recursive
+      - name: Apply c100 overlay
+        if: steps.package.outputs.cache-hit != 'true'
+        shell: pwsh
+        run: Copy-Item -Path overlay\* -Destination src -Recurse -Force
 
+      - name: Extract UI map
+        if: steps.package.outputs.cache-hit != 'true'
+        run: python tools/extract_ui_map.py src/source/ronaldo/88emu/88emuplayer/assets artifacts/ui_map.json
+
+      - name: Upload UI map
+        if: steps.package.outputs.cache-hit != 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: ui-map
+          path: artifacts/ui_map.json
       - name: Set up MSVC x64
         if: steps.package.outputs.cache-hit != 'true'
         uses: ilammy/msvc-dev-cmd@v1
